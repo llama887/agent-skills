@@ -1,0 +1,11 @@
+.DS_Store
+
+# Codex-installed skills, not personal ones.
+.system/
+
+# Tied to one work repository or this machine.
+circleci-access/
+pr-babysit/
+saga-eval-auth/
+saga-local-chat-logs/
+sweep-evals/

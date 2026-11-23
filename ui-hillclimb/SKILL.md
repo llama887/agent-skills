@@ -1,0 +1,96 @@
+---
+name: ui-hillclimb
+description: Improve UI's via hillclimbing against judge panel. 
+---
+
+# UI hill climb
+
+Turn "make the UI good" into a score that agents can climb: screenshots go to a council of reviewer models, each scores fixed categories out of 10, you fix what they find, and you repeat with fresh reviewers until every reviewer gives every category the target score.
+
+## Defaults
+
+- **Target:** 9/10 in every category from every reviewer, unless the user names another. Never tell reviewers the target. Knowing it inflates their scores.
+- **Council:** one strong model from each available provider. Run `orchestrator_capabilities` and pick, for example, GPT-6.x Sol (Codex), Claude Opus (Claude or Cursor) and a strong Gemini (Cursor). Use `delegate_task` with `role: "review"` and high reasoning effort. If a provider is unavailable, say so; don't substitute silently.
+- **Rounds:** each review pass is one round. A re-review after fixes is a new round with new `delegate_task` calls, never a follow-up message to an old reviewer.
+
+## Workflow
+
+```
+- [ ] 1. Find the user's real viewport(s)
+- [ ] 2. Make the page reachable and persistent
+- [ ] 3. Round 0: capture, check layout, collect baseline scores before editing
+- [ ] 4. Fix: consensus problems first, then highest impact
+- [ ] 5. Verify: layout check passes, no console errors, data still correct
+- [ ] 6. Next round with new reviewers; repeat 4-6 until target met
+- [ ] 7. Report rounds x reviewers x categories, and what changed
+```
+
+### 1. Find the real viewport
+
+The size the user actually uses is the primary acceptance condition. Don't guess it. On macOS with Chrome:
+
+```bash
+osascript -e 'tell application "Google Chrome" to execute active tab of front window javascript "innerWidth + \"x\" + innerHeight + \"@\" + devicePixelRatio"'
+system_profiler SPDisplaysDataType | rg -i 'resolution|looks like'
+```
+
+Half-width windows on a 1920-wide monitor (about 960 CSS px) are common. Also check one large size (for example 1920x1080) and, if relevant, a narrow one (390x844).
+
+### 2. Keep the page up
+
+Servers started in an agent's background shell can be killed when the turn ends. For a local server that must outlive the turn, use launchd:
+
+```bash
+launchctl submit -l local.<name> -o /tmp/<name>.log -e /tmp/<name>.log -- /abs/path/node /abs/path/server.mjs
+launchctl kickstart -k gui/$(id -u)/local.<name>   # restart after server edits
+```
+
+### 3. Capture and check
+
+Run the bundled scripts (execute them; don't copy them into the project):
+
+```bash
+# screenshots: WIDTHxHEIGHT[@SCALE], ":full" for a tall whole-page capture
+~/.codex/skills/ui-hillclimb/scripts/screenshot.sh URL ROUND_DIR 962x822@2 962x822:full 1920x1080
+# layout: page overflow, elements past the viewport, console errors; exit 1 on problems
+node ~/.codex/skills/ui-hillclimb/scripts/layout-check.mjs URL 962x822@2 1920x1080
+# interactive states: ACTION runs page JS before the probe and prints what it returns
+ACTION='document.querySelector(".row").click(); return document.activeElement.id' node .../layout-check.mjs URL 962x822@2
+```
+
+Look at every screenshot yourself before sending it to reviewers. A clean layout check does not prove the page rendered: an exception caught by a refresh loop and logged with `console.warn` is invisible to it, so log refresh failures with `console.error`, and use `ACTION` to assert that key elements (charts, tables) actually have content.
+
+Look at every screenshot yourself before sending it. Keep each round's images in `ROUND_DIR` (`r0/`, `r1/`, ...) so before/after comparisons stay possible.
+
+### 4. Council brief
+
+Write one brief file and give every reviewer the same one; only the screenshot list changes per round. Use [brief-template.md](brief-template.md). It covers:
+
+- what the product is for and who reads it, in plain language;
+- the primary viewport, stated in CSS px and scale;
+- fixed scoring categories, calibrated against named best-in-class products (score about 9 at their level);
+- a read-only instruction: no edits, no restarts, no PRs;
+- a reply format: score table, prioritized problems with concrete fixes, and anything broken.
+
+From round 1 on, include the previous round's screenshots as "before". Reviewers judge relative quality better than absolute quality. Optionally add reference screenshots of products the user wants to beat, and score those too.
+
+### 5. Fixing
+
+- Fix problems that several reviewers raise first, then the highest-impact single findings. Record findings you reject and why.
+- Prefer structural fixes (layout, hierarchy, what the page shows first) over cosmetic ones. A good first screen answers the user's main question within five seconds.
+- Never trade correctness for looks: numbers, statuses and labels must stay true. Check the rendered data against its source after each round.
+- After edits, rerun the layout check at every viewport, and recapture screenshots, before starting the next round.
+
+### 6. Cost and pacing
+
+- When rounds are slow or expensive, run the fastest strong reviewer alone until it reaches the target, then bring in the rest.
+- Scores vary between runs of the same model. One reviewer's single jump or drop is noise until another round confirms it.
+- Stop when every reviewer rates every category at or above the target, or when the user stops you. Five rounds without gain means the brief or the approach needs to change, not another identical round.
+
+### 7. Report
+
+Keep `ROUND_DIR/../rounds.md` updated with one row per reviewer per round. Columns are round, reviewer model, each category's score and overall. Under the table, list the changes made in each round. In the final reply, give the score table across rounds, the main changes, and screenshots of the first and final round at the primary viewport.
+
+## Additional resources
+
+- Brief template: [brief-template.md](brief-template.md)

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Implement with EGM"
+  short_description: "Parallel test-first implementation of an EGM spec, then a drift loop"
+  default_prompt: "Use $implement-with-egm to implement the spec in docs/designs/, then close any drift between the spec and the code."
+policy:
+  allow_implicit_invocation: false

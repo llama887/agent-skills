@@ -1,0 +1,4 @@
+interface:
+  display_name: "Design alternatives"
+  short_description: "Compare designs before committing to an approach"
+  default_prompt: "Use $design-alternatives to compare practical designs, preserve existing guarantees, and choose an approach before implementation."

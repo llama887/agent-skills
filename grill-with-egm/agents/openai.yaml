@@ -1,0 +1,6 @@
+interface:
+  display_name: "Grill with EGM"
+  short_description: "Grill with docs, then Goldfish reviews"
+  default_prompt: "Use $grill-with-egm to grill this plan with docs, then run Goldfish reviews once I confirm we share an understanding."
+policy:
+  allow_implicit_invocation: false

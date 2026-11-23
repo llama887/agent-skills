@@ -1,0 +1,6 @@
+interface:
+  display_name: "Coworker communication"
+  short_description: "One polished message, reviewed before delivery"
+  default_prompt: "Use $coworker-communication to consolidate these findings into one concise, reviewed coworker message."
+policy:
+  allow_implicit_invocation: true

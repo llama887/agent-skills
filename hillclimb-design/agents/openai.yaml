@@ -1,0 +1,4 @@
+interface:
+  display_name: "Hill climb design"
+  short_description: "Walk through and preflight a hill climb before paid runs"
+  default_prompt: "Use $hillclimb-design to walk through every hill-climb decision with me and run a preflight before any paid full-suite run."

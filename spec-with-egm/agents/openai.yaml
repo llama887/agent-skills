@@ -1,0 +1,6 @@
+interface:
+  display_name: "Spec with EGM"
+  short_description: "Turn a grill-with-egm brief into an implementation spec"
+  default_prompt: "Use $spec-with-egm to turn concepts_brief.md into an implementation spec, one section at a time."
+policy:
+  allow_implicit_invocation: false
