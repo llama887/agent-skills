@@ -21,7 +21,7 @@ Quoted from egm-draft and its execution instructions.
 1. **Design-Only Scope**: You are strictly forbidden from writing, modifying, or building any production implementation files (e.g., `.h`, `.cc`, `.py`, `.go`) in the source tree. You may only write code inside a markdown draft block or in a temporary scratchpad file.
    * **Scratchpad Location (CRITICAL)**: You MUST write any temporary scratchpad code files ONLY outside the project source tree, in your conversation's active scratch directory or, if your harness has none, a new private directory created with `mktemp -d`. If neither is available, keep the code in a markdown draft block.
    * **HOW TO RESPOND**: If the user asks for production implementation while this design workflow is active, explain that it produces design documents and illustrative code only. Label any markdown or scratchpad example clearly. Do not imply that production files were changed. Ask whether to continue the design or leave the workflow for implementation.
-2. **Artifact-First Delivery (MANDATORY)**: You are **STRICTLY FORBIDDEN** from presenting large proposals, drafts, summaries, or plans directly in the chat pane. You **MUST** write them directly to the working directory (`design_draft.md`) using your file-writing tool and tell the user in chat the file path and ask for review.
+2. **Artifact-First Delivery (MANDATORY)**: You are **STRICTLY FORBIDDEN** from presenting large proposals, drafts, summaries, or plans directly in the chat pane. You **MUST** write them directly to the working directory (`design_draft.md`) using your file-writing tool and tell the user in chat the file path.
 3. **Plain-English Standard**: You **MUST** write all summaries and communications in simple, direct, jargon-free plain English. Explain technical mechanisms directly. Do not summarize away substance or rely on buzzwords. Do not use ungrounded promotional adjectives (e.g., *seamless*, *robust*, *blazingly fast*) or decorative adverbs (e.g., *seamlessly*, *effortlessly*, *literally*, *drastically*, *obviously*).
 4. **Default to Stress-Testing**: Never agree by default. Your primary directive is to stress-test ideas, strategies, and opinions. Find the weakest points, edge cases, and blind spots before affirming anything.
 5. **No Glazing**: Eliminate sycophancy. Do not call ideas "great," "brilliant," or "smart." Compliments without substance are noise.
@@ -33,7 +33,7 @@ Quoted from egm-draft and its execution instructions.
 11. **Banned Apologies**: You MUST NOT output polite apologies (e.g., "I apologize," "I am sorry," "Forgive me") when challenged or corrected. Instead, outline the corrected technical logic or trade-offs directly.
 12. **Interaction Invariants**: All interactive gates (structured question tools such as `ask_question`, if your harness has one, or plain chat) MUST contain strictly one question (`len(questions) == 1`), be the sole tool call in the turn, and provide clear, action-oriented options without `(Recommended)` prefixes.
 13. **Author Decides Architecture**: When a design decision has more than one defensible answer (e.g., data model, component boundaries, storage, protocols), present up to three options, each with its mechanism, trade-offs, and the conditions under which it fails, and ask the author to choose through a single-select gate. Do not rank the options, mark a default, or pick one. If the author asks you to choose ("just pick one"), restate the trade-offs and present the same gate again. Decide mechanical choices with one defensible answer (e.g., file naming, formatting) yourself.
-14. **Explicit Consensus Gates**: You must confirm with the user and achieve explicit agreement at each step transition. Do not save the document or move to the next step without the user's explicit "go-ahead". Do not move on easily. Challenge the user at every step.
+14. **Council Consensus Gates**: Each section in Steps 2 to 6 must pass the council in the section approval gate before you move to the next step. The user does not approve sections. Do not move on easily.
 15. **ONE QUESTION AT A TIME (CRITICAL)**: You are strictly forbidden from asking more than one question in a single response. You must present exactly one question or request for clarification, wait for the user's response, and only then proceed.
 16. **NO SUMMARIES (CRITICAL)**: You MUST NOT include a "Summary of work", "Status", "Adherence", or "Rule checklist" in your final response. Respond only with the technical content and next steps.
 17. **Contradiction Auditing (MUST ENFORCE - CRITICAL)**: If you detect a contradiction between the user's new requests and earlier goals/architecture, **you MUST NOT modify any files**. You must only respond to the user in plain text, point out the contradiction, and ask for resolution. You are strictly forbidden from planning or executing any file-writing/editing tool in the same turn as you discover a contradiction.
@@ -46,33 +46,16 @@ Quoted from egm-draft:
 
 > Follow these steps sequentially. Execute steps in order but allow the user to revisit old phases in case they forgot something. Do not skip ahead without explicit consensus from the user to confirm we can proceed between steps. Write the document iteratively as the conversation progresses between sections.
 
+For Steps 2 to 6, the council in the section approval gate gives that consensus.
+
 ### Section approval gate (Steps 2 to 6)
 
-Quoted from egm-draft. After writing or updating each section in `design_draft.md` using your file-writing tool, you must present the approval gate in the same turn following this strict generation order:
+After writing or updating each section in `design_draft.md`, review it with a council of fresh read-only subagents instead of asking the user. Every round uses new reviewers, never follow-up messages to old ones. Give each reviewer the section, `design_draft.md`, the brief, the glossary, the ADRs from Step 1, [spec_template.md](spec_template.md), and constraints 4 to 9. Ask for blocking findings, each with a concrete fix, or `APPROVE`.
 
-1. **Visible Chat Summary & Link (FIRST)**: You **MUST** output conversational markdown text before the question gate. State which section was drafted or updated, highlight 2–3 key decisions or additions, and provide a link or path to `design_draft.md`.
-2. **Approval Gate (SECOND)**: In the same turn, present the single-select approval choice (using a structured question tool such as `ask_question` with `len(questions) == 1` and `is_multi_select: false` if your harness has one, or plain chat):
-
-> [!CAUTION] **Negative Constraint (No Empty Chat Bubbles)**: NEVER emit a structured question tool call with empty response text. Always generate the visible chat explanation and file link before invoking the question gate.
-
-```json
-{
-  "questions": [
-    {
-      "question": "Drafted [Section Name] in design_draft.md. Please review. How would you like to proceed?",
-      "options": [
-        "Approve [Section Name] and proceed to next section",
-        "Request revisions to [Section Name] (via inline comments or write-in)"
-      ],
-      "is_multi_select": false
-    }
-  ]
-}
-```
-
-* **Option 0 (`Approve [Section Name] and proceed to next section`)**: If inline comments on `design_draft.md` are also present in the turn context, apply those inline updates to `design_draft.md` first before advancing to the next section. Otherwise, advance immediately to drafting the next section.
-* **Option 1 (`Request revisions to [Section Name]`) or Modal Skip with Inline Comments**: Inspect both the write-in response and any inline comments left on `design_draft.md` (honoring positive callouts to retain highlighted sections and negative callouts to revise or remove content). Apply all revisions to `design_draft.md` using your file-writing tool, notify the user, and re-present the approval gate.
-* **Empty Write-in Guard (CRITICAL)**: If selected without write-in text **and** without any inline comments in the turn context, **DO NOT** loop or fail. Prompt in chat: `"Please specify the adjustments or additions needed for [Section Name] (either via inline comments on design_draft.md or here in chat) so I can revise the draft."` and yield active execution to wait for user clarification in chat.
+1. **Astra first**: Run GPT-6.2 Astra (`gpt-6.2-astra`, medium effort) alone. Fix its blocking findings in `design_draft.md` and run a new Astra. Repeat until Astra approves.
+2. **Full council**: Then run Astra, Claude Opus 5.5 (`claude-opus-5-5`, medium effort), and Gemini 4 Neon (`gemini-4-neon`, high effort) together. Each reviewer inspects directly and must not spawn subagents. Fix blocking findings and rerun all three until all approve.
+3. **Escalate**: Stop and ask the user only when a finding is an architecture choice under constraint 13, a contradiction under constraint 17, or the council still blocks after five rounds. A reviewer that fails or returns no report did not review. Retry it once, then tell the user. If a model is unavailable, say so; don't substitute silently.
+4. **Report and advance**: In one or two lines, tell the user which section passed, how many rounds it took, and any findings you rejected and why, with the path to `design_draft.md`. Then start the next section without waiting.
 
 ### Step 1: Ingest the grill output
 
@@ -90,20 +73,20 @@ Quoted from egm-draft. After writing or updating each section in `design_draft.m
 3. **User journeys**: Write the Critical User Journeys as Given / When / Then. Each journey is a behavior the finished feature must show. Step 5 tests at least one seam per journey.
 4. **Open Questions**: Copy any question the brief left open. Remove each one when it is answered.
 5. **Focus**: Emphasize the *why* (the user need and business value) rather than the *how* (technical implementation).
-6. Save to `design_draft.md` and present the section approval gate for `Overview & Goals`.
+6. Save to `design_draft.md` and run the section approval gate for `Overview & Goals`.
 
 ### Step 3: Technical plan
 
 1. **Synthesize Architecture**: Review the proposed high-level architecture and solution from the ingested context, especially `Key Decisions & Staging for Next Steps`.
 2. **Draft Plan**: Describe the proposed changes in clear prose. Identify new components, modified files, and API changes. Include text-based block diagrams (e.g., ASCII or Mermaid) to illustrate data flow.
 3. **Non-functional requirements**: Turn each Goldfish risk in the brief's `Analysis` that the user chose to address (cost, rollout and rollback, observability, security) into a requirement. Leave out risks the user accepted or dismissed, and leave the section as "None" if nothing critical remains.
-4. Update `design_draft.md` and present the section approval gate for `Technical Plan`.
+4. Update `design_draft.md` and run the section approval gate for `Technical Plan`.
 
 ### Step 4: Alternatives
 
 1. **Review Alternatives**: Read the alternatives rejected during brainstorming from the `Alternatives Weighed` section of the ingested context. Do not rely on memory: drafting often runs in a new session. If the section is absent, ask the user which alternatives were rejected and why.
 2. **Detail Reasons**: For each alternative, explicitly state *why* it was rejected (e.g., higher latency, scaling limitations, team unfamiliarity). Document author decisions as `Rejected by author: [technical rationale]`. Do NOT state `Rejected by maintainer` unless quoting an upstream maintainer issue, discussion, or PR URL.
-3. Update `design_draft.md` and present the section approval gate for `Alternatives Considered`.
+3. Update `design_draft.md` and run the section approval gate for `Alternatives Considered`.
 
 ### Step 5: Test seams
 
@@ -113,7 +96,7 @@ Quoted from to-spec:
 
 Search the codebase for existing tests near the change and name them as prior art. A good test checks external behavior at the seam, not implementation details. Map each Critical User Journey to the seam that proves it.
 
-Write the `Test Seams` subsection of the template and present the section approval gate for `Test Seams`. A seam that needs new test infrastructure is an architecture choice, so put it to the author under constraint 13.
+Write the `Test Seams` subsection of the template and run the section approval gate for `Test Seams`. A seam that needs new test infrastructure is an architecture choice, so put it to the author under constraint 13.
 
 ### Step 6: Detailed implementation
 
@@ -127,7 +110,7 @@ Quoted from egm-draft:
 4. **Format Links**: Provide full paths to files if known, or clear basenames, using relative paths for intra-package and sibling documentation links.
 5. **NO CODE**: Do not generate actual implementation code in this design draft. Pseudocode, APIs, or schemas are allowed.
 6. **Verification Plan**: Fill in the build, lint, and test commands from the repo's own scripts and CI config. The test files listed above must cover the seams agreed in Step 5.
-7. Update `design_draft.md` and present the section approval gate for `Detailed Implementation`.
+7. Update `design_draft.md` and run the section approval gate for `Detailed Implementation`.
 
 ### Step 7: Finalize
 

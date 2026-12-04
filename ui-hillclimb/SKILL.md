@@ -10,7 +10,7 @@ Turn "make the UI good" into a score that agents can climb: screenshots go to a 
 ## Defaults
 
 - **Target:** 9/10 in every category from every reviewer, unless the user names another. Never tell reviewers the target. Knowing it inflates their scores.
-- **Council:** one strong model from each available provider. Run `orchestrator_capabilities` and pick, for example, GPT-6.x Sol (Codex), Claude Opus (Claude or Cursor) and a strong Gemini (Cursor). Use `delegate_task` with `role: "review"` and high reasoning effort. If a provider is unavailable, say so; don't substitute silently.
+- **Council:** GPT-6.2 Astra (`gpt-6.2-astra`), Claude Opus 5.5 (`claude-opus-5-5`, medium effort) and Gemini 4 Neon (`gemini-4-neon`, high effort). Run `orchestrator_capabilities` to confirm they are available. Run Astra alone each round until it gives every category the target, then add Opus and Neon. Use `delegate_task` with `role: "review"` and high reasoning effort; reviewers inspect directly and must not spawn subagents. If a model is unavailable, say so; don't substitute silently.
 - **Rounds:** each review pass is one round. A re-review after fixes is a new round with new `delegate_task` calls, never a follow-up message to an old reviewer.
 
 ## Workflow
@@ -83,7 +83,6 @@ From round 1 on, include the previous round's screenshots as "before". Reviewers
 
 ### 6. Cost and pacing
 
-- When rounds are slow or expensive, run the fastest strong reviewer alone until it reaches the target, then bring in the rest.
 - Scores vary between runs of the same model. One reviewer's single jump or drop is noise until another round confirms it.
 - Stop when every reviewer rates every category at or above the target, or when the user stops you. Five rounds without gain means the brief or the approach needs to change, not another identical round.
 
