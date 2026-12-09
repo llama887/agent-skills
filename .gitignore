@@ -6,6 +6,9 @@
 # Tied to one work repository or this machine.
 aws-auth/
 circleci-access/
+linear-pr-digest/
+linear-pr-review/
+linear-pr-track/
 pr-babysit/
 saga-eval-auth/
 saga-local-chat-logs/
