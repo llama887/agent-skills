@@ -2,7 +2,10 @@
 
 Every subagent starts with a fresh context. Pass file paths, not pasted content: the brief, the report, the review package, the spec. Quoted from superpowers: "A dispatch prompt describes one task, not the session's history." Always set the model explicitly.
 
-Spawn them on Cursor with the Task tool (`subagent_type` `generalPurpose`, `run_in_background: true` for implementers), on Codex with `spawn_agent`, and on Claude Code with `Agent`. If the harness has no subagent tool, stop and tell the user. This skill depends on fresh contexts and parallel workers.
+In T3 Code (from any top-level parent: Antigravity/Neon, Cursor/Opus, or Codex), spawn cross-provider subagents via `delegate_task` discovered with `orchestrator_capabilities`:
+- Use `claude-opus-5-5` (medium effort on `cursor`) and `gpt-6.2-astra` (default service speed on `codex-rune-sync-20261116`) as co-primary reviewers for task review, final review, and drift Goldfish checks. Treat Astra findings skeptically, reject out-of-scope or synthetic demands cleanly, and never run an uncapped loop waiting for Astra approval.
+- Use `gpt-6.2-sol` (on `codex-rune-sync-20261116`, default service speed) only for exploration, small isolated mechanical tasks, and mergers. Use a stronger model (or native Antigravity/Opus worker) for coupled or stateful tasks, and watch Sol fix diffs closely for regressions.
+Outside T3 Code: on Cursor use the Task tool (`subagent_type` `generalPurpose`, `run_in_background: true` for implementers); on Codex use `spawn_agent`; on Claude Code use `Agent`; on Antigravity use `invoke_subagent`. If the harness has no subagent tool, stop and tell the user. This skill depends on fresh contexts and parallel workers.
 
 ## Implementer
 
@@ -39,7 +42,7 @@ While iterating, run the focused test for what you're changing. Before you repor
 1. Commit your work on [TASK_BRANCH].
 2. Merge the current tip of [INTEGRATION_BRANCH] into your branch. Resolve conflicts in your own files. If a conflict needs a design decision, stop and report BLOCKED.
 3. Run the full suite again after the merge.
-4. Self-review your diff: everything in the brief built, nothing extra (YAGNI), existing patterns followed, tests verify behavior.
+4. Self-review your diff: everything in the brief built, nothing extra (Ponytail minimalism: reuse existing helpers, standard library, and minimum code; no unrequested abstractions, options, or speculative hardening), existing patterns followed, tests verify behavior.
 
 ## You do not dispatch subagents
 
@@ -92,9 +95,9 @@ Part 1, spec compliance:
 - Misunderstood: the right feature built the wrong way
 A requirement you cannot verify from this diff alone is a ⚠️ item.
 
-Part 2, quality: separation of concerns, error handling, edge cases, tests that verify real behavior, one clear responsibility per file, the plan's file structure followed.
+Part 2, quality and minimalism: separation of concerns, error handling, realistic edge cases, tests that verify real behavior, one clear responsibility per file, the plan's file structure followed, and Ponytail minimalism (flag unnecessary abstractions, wrappers, boilerplate, or speculative code that should be deleted or simplified).
 
-Calibration: Important means this task cannot be trusted until it is fixed (incorrect or fragile behavior, a missed requirement, duplicated logic blocks, swallowed errors, tests that assert nothing). Polish and "coverage could be broader" are Minor.
+Calibration: Important means a real user-visible bug, data/security risk, broken repo invariant, missed brief requirement, swallowed error, or useless test. Do NOT raise Critical or Important blockers for synthetic numeric precision outside realistic domain values, theoretical OS/distributed failure modes absent from the brief, or heuristic/regex whack-a-mole beyond two real examples. Polish and "coverage could be broader" are Minor.
 
 Begin directly with the verdict. Format:
 ### Spec Compliance
@@ -120,7 +123,7 @@ Findings under verification:
 Report (fix reports appended at the end): [REPORT_FILE]
 Fix diff file: [DIFF_FILE] (from the head the previous review saw to now)
 
-Read-only. Do not dispatch subagents. Do not re-run the suite. Confirm the fix report names the covering tests and shows their output.
+Read-only. Do not dispatch subagents. Do not re-run the suite. Confirm the fix report names the covering tests and shows their output. Do not invent new out-of-scope edge cases or synthetic precision proofs; block only if a listed finding was not addressed or the fix diff introduced a real regression.
 
 Format:
 ### Finding Verdicts

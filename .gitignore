@@ -4,6 +4,7 @@
 .system/
 
 # Tied to one work repository or this machine.
+aws-auth/
 circleci-access/
 pr-babysit/
 saga-eval-auth/

@@ -44,11 +44,12 @@ List unresolved design questions, technical unknowns, or dependencies requiring
 investigation. Unanswered questions are retained here across drafting sessions
 to preserve conversational memory and prevent future sessions from re-asking
 questions that were already discussed. Remove answered questions as they are
-resolved.
+resolved. Items the drafter decided alone and wants the author to confirm are
+tagged `For end-of-run review:` and removed once the author answers.
 -->
 
 *   **Question 1**: [Description of technical unknown or open question]
-*   **Question 2**: [Description of technical unknown or open question]
+*   **Question 2**: For end-of-run review: [What the drafter decided or found, and what the author needs to confirm or overturn]
 
 ## Critical User Journeys (CUJs)
 
@@ -97,7 +98,7 @@ plan is superior.
 
 *   **Pros**: [List benefits]
 *   **Cons**: [List drawbacks]
-*   **Reason for Rejection**: [Why this option was not selected (e.g., "Rejected by author: technical rationale"). Do not attribute a rejection to a maintainer without linking their issue, discussion, or PR.]
+*   **Reason for Rejection**: [Why this option was not selected. "Rejected by author: technical rationale" for decisions the brief or the author made; "Rejected by drafter: technical rationale; author may overturn in the end-of-run review" for decisions the drafter made alone. Do not attribute a rejection to a maintainer without linking their issue, discussion, or PR.]
 
 --------------------------------------------------------------------------------
 

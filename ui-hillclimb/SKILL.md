@@ -10,8 +10,9 @@ Turn "make the UI good" into a score that agents can climb: screenshots go to a 
 ## Defaults
 
 - **Target:** 9/10 in every category from every reviewer, unless the user names another. Never tell reviewers the target. Knowing it inflates their scores.
-- **Council:** GPT-6.2 Astra (`gpt-6.2-astra`), Claude Opus 5.5 (`claude-opus-5-5`, medium effort) and Gemini 4 Neon (`gemini-4-neon`, high effort). Run `orchestrator_capabilities` to confirm they are available. Run Astra alone each round until it gives every category the target, then add Opus and Neon. Use `delegate_task` with `role: "review"` and high reasoning effort; reviewers inspect directly and must not spawn subagents. If a model is unavailable, say so; don't substitute silently.
-- **Rounds:** each review pass is one round. A re-review after fixes is a new round with new `delegate_task` calls, never a follow-up message to an old reviewer.
+- **Council:** Run Claude Opus 5.5 (`claude-opus-5-5`, medium effort on `cursor`) and GPT-6.2 Astra (`gpt-6.2-astra`, medium effort, default service speed `{"id":"serviceTier","value":"default"}` on `codex-rune-sync-20261116`, never through Cursor) together in parallel each round. Never run an uncapped "Astra alone until target" loop. Run `orchestrator_capabilities` to confirm availability; reviewers inspect directly and must not spawn subagents.
+- **Unreachable reviewers:** any council model that cannot be reached (not listed by `orchestrator_capabilities`, provider error, or no report after one retry) is dropped from the council for the rest of the run. Do not substitute another model. Note the dropped model in `rounds.md` and in the final report.
+- **Rounds:** each review pass is one round. A re-review after fixes is a new round with new `delegate_task` calls, never a follow-up message to an old reviewer. **Hard cap: 6 rounds total** unless the user explicitly raises it.
 
 ## Workflow
 
@@ -83,8 +84,8 @@ From round 1 on, include the previous round's screenshots as "before". Reviewers
 
 ### 6. Cost and pacing
 
-- Scores vary between runs of the same model. One reviewer's single jump or drop is noise until another round confirms it.
-- Stop when every reviewer rates every category at or above the target, or when the user stops you. Five rounds without gain means the brief or the approach needs to change, not another identical round.
+- Scores vary between runs of the same model. One reviewer's single jump or drop is noise until another round confirms it. Treat GPT-6.2 Astra critiques skeptically: ignore pedantic micro-nits that do not visibly improve the primary viewport.
+- Stop when the council meets the target across every category (or Opus 5.5 meets the target and Astra's only remaining points are rejected micro-nits), when you hit the **6-round hard cap**, or when **2 consecutive rounds produce no net score gain** (stop and report the remaining tradeoff to the user instead of churning).
 
 ### 7. Report
 

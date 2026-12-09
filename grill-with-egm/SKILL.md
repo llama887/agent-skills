@@ -71,29 +71,29 @@ Follow these constraints during the review and the gates after it, quoted from e
 12. **Banned Apologies**: You MUST NOT output polite apologies (e.g., "I apologize," "I am sorry," "Forgive me") when challenged or corrected. Instead, outline the corrected technical logic or trade-offs directly.
 13. **Interaction Invariants**: All interactive gates (structured question tools such as `ask_question`, if your harness has one, or plain chat) MUST contain strictly one question (`len(questions) == 1`), be the sole tool call in the turn, and provide clear, action-oriented options without `(Recommended)` prefixes.
 
-The seven lenses, quoted from egm-brainstorm:
+The default lenses (4 total, keeping brainstorms focused and preventing scope inflation) plus 3 opt-in infra lenses, adapted from egm-brainstorm:
 
-| Lens / Persona | Core Objective | Key Questions Challenged |
-| --- | --- | --- |
-| **Contrarian / YAGNI** | Code & complexity minimization | *Why does this feature need to exist? Can an existing library, open-source dependency, API, or service solve 90% of this problem without writing new code?* |
-| **Cost, Quota & Token Economics** | Infrastructure & budget scaling | *What is the peak QPS, memory footprint, database query load, or LLM token budget? Will this hit quota ceilings at scale?* |
-| **UX & Developer Ergonomics** | Usability & cognitive overhead | *Is the API/CLI intuitive? Does it match ecosystem conventions? Are error messages actionable, or does it add developer friction?* |
-| **Migration & Backward Compatibility** | Rollout safety & version skew | *How do existing clients/data migrate? Does this break serialized schemas, protos, or persistent storage? How is rollback handled mid-migration?* |
-| **Observability & SRE Debuggability** | Telemetry & operational visibility | *Are key operations traceable via distributed tracing? Are telemetry metrics actionable? How will oncall engineers triage a production incident at 3 AM?* |
-| **Long-Term Tech Debt & Maintenance** | Future maintainability | *Does this introduce tightly coupled dependencies or brittle state machines that will be painful to maintain in 2 years?* |
-| **Inventive Catalyst** | Contradiction elimination & inventive transforms | *What fundamental trade-off is this design accepting as inevitable? How can we resolve this conflict using proven software transforms to achieve the Ideal Final Result without compromise?* |
+| Lens / Persona | Default? | Core Objective | Key Questions Challenged |
+| --- | --- | --- | --- |
+| **Contrarian / YAGNI** | **Yes (weighted highest)** | Code & complexity minimization | *Why does this feature need to exist? Can an existing library, codebase utility, API, or simpler cut solve 90% of this problem without writing new code?* |
+| **Cost, Quota & Token Economics** | **Yes** | Infrastructure & budget scaling | *What is the peak QPS, memory footprint, database query load, or LLM token budget? Will this hit quota ceilings at scale?* |
+| **UX & Developer Ergonomics** | **Yes** | Usability & cognitive overhead | *Is the API/CLI intuitive? Does it match ecosystem conventions? Are error messages actionable, or does it add developer friction?* |
+| **Implementation Readiness & Rollout** | **Yes** | Practical buildability & compatibility | *Are interfaces clear enough to build cleanly without breaking existing clients or stored data?* |
+| **Observability & SRE Debuggability** | Opt-in (infra/services) | Telemetry & operational visibility | *Are key operations traceable via distributed tracing? How will oncall engineers triage an incident?* |
+| **Long-Term Tech Debt & Maintenance** | Opt-in (large/core changes) | Future maintainability | *Does this introduce tightly coupled dependencies or brittle state machines?* |
+| **Inventive Catalyst** | Opt-in (hard trade-offs) | Contradiction elimination | *Is the design accepting an avoidable fundamental trade-off?* |
 
-The section to paste from [goldfish.md](goldfish.md) is `egm-zoom-out`, `egm-design`, `egm-comprehension`, `egm-implementation-readiness`, `egm-codebase-details`, `egm-structural`, and `egm-inventive-catalyst`, in that same order.
+Run the 4 default lenses (`egm-zoom-out`, `egm-design`, `egm-comprehension`, `egm-implementation-readiness`) from [goldfish.md](goldfish.md) unless the feature introduces new stateful infrastructure, migrations, or cross-service protocols, in which case add the relevant opt-in lenses (`egm-codebase-details`, `egm-structural`, `egm-inventive-catalyst`).
 
 A Goldfish runs in a fresh context with no conversation history. Pass the prompt verbatim and wait for the report. If your harness has no subagent tool, stop and tell the user: a review in the same context is not a Goldfish review.
 
-On Cursor, spawn them with the Task tool, `subagent_type` `generalPurpose`. On Codex, use `spawn_agent`. On Claude Code, use `Agent`. On Antigravity, use `invoke_subagent`. There is no named synthesizer subagent in this skill, so use direct dispatch. Launch the seven Goldfish in one turn.
+In T3 Code (from any top-level parent), split the active Goldfish brainstormers across `claude-opus-5-5` (medium effort, `cursor`) and `gpt-6.2-astra` (default service speed, `codex-rune-sync-20261116`) via `delegate_task` — for example, `Contrarian / YAGNI` and `UX` on Opus 5.5, and `Cost` and `Implementation Readiness` on Astra (or native Antigravity subagents via `invoke_subagent`). Audit Astra's objections skeptically so speculative hardening does not inflate v1 scope. Outside T3 Code: on Cursor use the Task tool (`subagent_type` `generalPurpose`); on Codex use `spawn_agent`; on Claude Code use `Agent`; on Antigravity use `invoke_subagent`. Launch the active Goldfish lenses in one turn.
 
 Each prompt is the Shared rules, that lens's section from [goldfish.md](goldfish.md), `Mode: BRAINSTORM`, and the anchored hypothesis. Set role titles ending in `-Brainstormer`.
 
 A reviewer that times out, fails, or returns no report did not review. Retry it once. If it fails again, its status is `not run` in `concepts_brief.md`. Never count it as a lens with zero findings.
 
-Then do the synthesizer's brainstorm close yourself. Collect findings from all 7 Goldfish, deduplicate overlapping points, synthesize inventive contradictions and pattern resolutions alongside risk dimensions, and compile them into `concepts_brief.md`.
+Then do the synthesizer's brainstorm close yourself. Collect findings from all active Goldfish, deduplicate overlapping points, weight **Contrarian / YAGNI** findings first to cut speculative complexity before accepting new requirements, and compile them into `concepts_brief.md`. Include an explicit **Cut from v1 (YAGNI)** list so `spec-with-egm` treats those cuts as binding non-goals.
 
 The `concepts_brief.md` artifact follows this structure:
 
@@ -115,6 +115,7 @@ The `concepts_brief.md` artifact follows this structure:
 
 * **In-Scope Goals:** [Explicitly defined scope items]
 * **Out-of-Scope Non-Goals:** [Features intentionally excluded]
+* **Cut from v1 (YAGNI):** [Complexity, hardening, or extra mechanisms explicitly deferred from v1 so `spec-with-egm` will not re-introduce them]
 
 ## Alternatives Weighed
 
@@ -132,7 +133,7 @@ Quoted from the iteration loop:
 2. **Iterate**: Ask the user how they wish to address the Goldfish objections (e.g., pivoting the approach, narrowing scope, or adding constraints).
 3. **Loop Back**: Repeat Steps 1 and 2 to re-run or update the Goldfish analysis until the concept has survived scrutiny and the user is satisfied.
 
-In this skill, that loop updates the hypothesis from the user's answer and runs the seven Goldfish again. It does not return to the interview.
+In this skill, that loop updates the hypothesis from the user's answer and runs the active Goldfish lenses again (cap at 2 brainstorm review rounds unless the user explicitly asks for another). It does not return to the interview.
 
 When the user is satisfied, ask them to review the final `concepts_brief.md` and confirm their alignment. Then present this gate, quoted from egm-brainstorm. One question, and it is the only tool call in that turn.
 
