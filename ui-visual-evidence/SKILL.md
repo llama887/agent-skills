@@ -25,6 +25,7 @@ Applies to every visual/UI change (initial implementation, follow-up UI fixes/pu
 
 - Never write prose-only claims (*"captured 5 PNGs"*) or local file paths in a PR body.
 - Push captures to a `[skip ci]` orphan evidence branch (e.g., `<branch>-pr-assets`) — never the PR's code branch — and embed via pinned commit SHA `?raw=true` URLs:
+  - Prefer the bundled out-of-tree publisher so you never touch the working tree, misspell refspecs, or hand-roll `ffmpeg` flags: `scripts/publish-evidence.sh --repo <repo-path> --branch <orphan-branch> <files...>` (auto-generates inline `.gif` previews for `.webm`/`.mp4` files and prints ready-to-paste `?raw=true` Markdown).
   - PNGs: `![caption](https://github.com/<owner>/<repo>/blob/<sha>/<file>.png?raw=true)`
-  - Video: raw `.webm`/`.mp4` blob URLs download instead of playing inline on GitHub. Convert to a lightweight inline `.gif` preview (`![Walkthrough](https://github.com/<owner>/<repo>/blob/<sha>/<file>.gif?raw=true)`) using `ffmpeg` (or Playwright's bundled `ffmpeg` in its cache dir when `ffmpeg` is not on `PATH`), and link the full-res `.mp4`/`.webm` right beneath it.
+  - Video: raw `.webm`/`.mp4` blob URLs download instead of playing inline on GitHub. Always embed a lightweight inline `.gif` preview (`![Walkthrough](https://github.com/<owner>/<repo>/blob/<sha>/<file>.gif?raw=true)`) with a link to the full-res `.mp4`/`.webm` right beneath it.
 - Refresh PR visuals whenever a follow-up push changes visible UI behavior or styling.
