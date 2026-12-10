@@ -12,7 +12,7 @@ Turn "make the UI good" into a score that agents can climb: screenshots go to a 
 - **Target:** 9/10 in every category from every reviewer, unless the user names another. Never tell reviewers the target. Knowing it inflates their scores.
 - **Council:** Run your configured review council from `AGENTS.md` in parallel each round, using each reviewer's configured effort and service-speed defaults. Never run an uncapped single-reviewer loop waiting for approval. Confirm model availability through your harness first; reviewers inspect directly and must not spawn subagents.
 - **Unreachable reviewers:** any council model that cannot be reached (unavailable in your harness, provider error, or no report after one retry) is dropped from the council for the rest of the run. Do not substitute another model. Note the dropped model in `rounds.md` and in the final report.
-- **Rounds:** each review pass is one round. A re-review after fixes is a new round with fresh subagent calls, never a follow-up message to an old reviewer. **Hard cap: 6 rounds total** unless the user explicitly raises it.
+- **Rounds:** Each review pass uses fresh reviewers (never follow-ups). **Hard cap: 6 rounds** unless the user raises it.
 
 ## Workflow
 
@@ -32,7 +32,7 @@ The size the user actually uses is the primary acceptance condition. Don't guess
 
 ```bash
 osascript -e 'tell application "Google Chrome" to execute active tab of front window javascript "innerWidth + \"x\" + innerHeight + \"@\" + devicePixelRatio"'
-system_profiler SPDisplaysDataType | rg -i 'resolution|looks like'
+system_profiler SPDisplaysDataType | grep -iE 'resolution|looks like'
 ```
 
 Half-width windows on a 1920-wide monitor (about 960 CSS px) are common. Also check one large size (for example 1920x1080) and, if relevant, a narrow one (390x844).
@@ -59,9 +59,7 @@ node <skill-dir>/scripts/layout-check.mjs URL 962x822@2 1920x1080
 ACTION='document.querySelector(".row").click(); return document.activeElement.id' node <skill-dir>/scripts/layout-check.mjs URL 962x822@2
 ```
 
-Look at every screenshot yourself before sending it to reviewers. A clean layout check does not prove the page rendered: an exception caught by a refresh loop and logged with `console.warn` is invisible to it, so log refresh failures with `console.error`, and use `ACTION` to assert that key elements (charts, tables) actually have content.
-
-Look at every screenshot yourself before sending it. Keep each round's images in `ROUND_DIR` (`r0/`, `r1/`, ...) so before/after comparisons stay possible.
+Look at every screenshot yourself before sending it to reviewers, and keep each round's images in `ROUND_DIR` (`r0/`, `r1/`, ...) for before/after comparisons. A clean layout check does not prove the page rendered: log refresh failures with `console.error` (not `console.warn`), and use `ACTION` to assert key elements (charts, tables) have content.
 
 ### 4. Council brief
 

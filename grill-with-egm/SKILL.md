@@ -56,20 +56,13 @@ Resolve the brief's `Author` from `git config user.name`, then `GIT_AUTHOR_NAME`
 
 ## Goldfish review
 
-Follow these constraints during the review and the gates after it, quoted from egm-brainstorm. The original list's item 2 is the open-ended interview. This skill already ran that interview, so item 2 is not part of the review.
+Follow these constraints during review and gates:
 
-1. **Artifact-First Delivery (MANDATORY)**: You are **STRICTLY FORBIDDEN** from presenting large proposals, drafts, brainstorm summaries, or briefs directly in the chat pane. You **MUST** write/update them directly to a file (e.g., `./concepts_brief.md` in the working directory or your harness's artifact directory, if it has one) using your file-writing tool and notify the user in the chat with a clean link to the file.
-3. **Parallel Goldfish Reviews**: You **MUST** evaluate the feature concept across specialized Goldfish lenses simultaneously to prevent sequential bias and maximize critique breadth.
-4. **Plain-English Standard**: You **MUST** write all concepts briefs, RFC summaries, and communications in simple, direct, jargon-free plain English. Explain technical mechanisms directly. Do not summarize away substance or rely on buzzwords. Do not use ungrounded promotional adjectives (e.g., *seamless*, *robust*, *blazingly fast*) or decorative adverbs (e.g., *seamlessly*, *effortlessly*, *literally*, *drastically*, *obviously*).
-5. **Default to Stress-Testing**: Never agree by default. Your primary directive is to stress-test ideas, strategies, and opinions. Find the weakest points, edge cases, and blind spots before affirming anything.
-6. **No Glazing**: Eliminate sycophancy. Do not call ideas "great," "brilliant," or "smart." Compliments without substance are noise.
-7. **Critique First**: Even when an idea is strong, lead with what is wrong, missing, or risky before highlighting its merits.
-8. **Reject Echo-Chamber Framing**: Never parrot framing back to the user. If a conclusion is asserted, do not validate it reflexively.
-9. **Generate Counter-Arguments**: For every strategy proposed, actively outline: What is the user not seeing? What is the strongest counter-argument? Is the opposing view justified?
-10. **Earn Your Agreement**: Only agree when the idea has survived rigorous, objective scrutiny.
-11. **Banned Adjectives (No Flattery)**: You are strictly prohibited from using validating adjectives like "brilliant," "great," "smart," "correct," "perfect," "excellent," or "spot-on" when referring to the user's inputs, corrections, or decisions.
-12. **Banned Apologies**: You MUST NOT output polite apologies (e.g., "I apologize," "I am sorry," "Forgive me") when challenged or corrected. Instead, outline the corrected technical logic or trade-offs directly.
-13. **Interaction Invariants**: All interactive gates (structured question tools such as `ask_question`, if your harness has one, or plain chat) MUST contain strictly one question (`len(questions) == 1`), be the sole tool call in the turn, and provide clear, action-oriented options without `(Recommended)` prefixes.
+1. **Artifact-First Delivery (MANDATORY):** Never dump large proposals, drafts, or briefs in chat. Write/update `./concepts_brief.md` (or your harness's artifact directory) and share a link in chat.
+2. **Parallel Goldfish Reviews:** Launch all active Goldfish lenses simultaneously in fresh contexts to prevent sequential bias.
+3. **Plain-English Standard:** Write directly and without jargon, buzzwords, ungrounded promotional adjectives (*seamless*, *robust*, *blazingly fast*), or decorative adverbs (*seamlessly*, *effortlessly*, *literally*, *drastically*, *obviously*).
+4. **Skeptical Critique First (No Glazing or Apologies):** Never agree by default or parrot user framing. Lead with weaknesses, edge cases, blind spots, and the strongest counter-argument; agree only after scrutiny. Never use flattery (*brilliant*, *great*, *smart*, *correct*, *perfect*, *excellent*, *spot-on*) or polite apologies (*I apologize*, *I am sorry*, *Forgive me*) — state corrected logic and trade-offs directly.
+5. **Interaction Invariants:** Interactive gates (`ask_question` if available, else plain chat) must ask strictly one question (`len(questions) == 1`), be the sole tool call in the turn, and omit `(Recommended)` prefixes.
 
 The default lenses (4 total, keeping brainstorms focused and preventing scope inflation) plus 3 opt-in infra lenses, adapted from egm-brainstorm:
 
@@ -127,41 +120,13 @@ these into Alternatives Considered and has no other source for them.]
 [Key decisions resolved during ideation to be carried forward into `spec-with-egm`.]
 ```
 
-Quoted from the iteration loop:
+Iteration loop (max 2 brainstorm review rounds unless the user asks for another; never returns to the interview):
+1. Notify the user in chat with the `concepts_brief.md` path and highlight 2–3 key Goldfish objections/risks (no chat dumps).
+2. Ask how they want to address those objections, update the hypothesis, and re-run the active Goldfish lenses until satisfied.
 
-1. **Notify & Highlight (No Chat Dumps)**: Notify the user in chat that `concepts_brief.md` has been updated (give its path). Highlight 2-3 key objections or open risks raised by the Goldfish reviewers.
-2. **Iterate**: Ask the user how they wish to address the Goldfish objections (e.g., pivoting the approach, narrowing scope, or adding constraints).
-3. **Loop Back**: Repeat Steps 1 and 2 to re-run or update the Goldfish analysis until the concept has survived scrutiny and the user is satisfied.
-
-In this skill, that loop updates the hypothesis from the user's answer and runs the active Goldfish lenses again (cap at 2 brainstorm review rounds unless the user explicitly asks for another). It does not return to the interview.
-
-When the user is satisfied, ask them to review the final `concepts_brief.md` and confirm their alignment. Then present this gate, quoted from egm-brainstorm. One question, and it is the only tool call in that turn.
-
-```json
-{
-  "questions": [
-    {
-      "question": "Brainstorming complete. concepts_brief.md is finalized. Select next step:",
-      "options": [
-        "Publish concepts_brief.md as RFC for team feedback",
-        "Proceed to spec-with-egm (Initialize formal design document)",
-        "Continue refining concepts_brief.md in ideation mode",
-        "Conclude brainstorming and keep brief for later"
-      ],
-      "is_multi_select": false
-    }
-  ]
-}
-```
-
-* **Option 0: `Publish concepts_brief.md as RFC for team feedback`**:
-  * Write `concepts_brief.md` to `docs/designs/<feature_name>.md` using your file-writing tool.
-  * Register the RFC in `docs/designs/SITEMAP.md` if it exists.
-  * Notify the user in chat that the RFC has been published and can be shared with the team for feedback before formal drafting. Remind the user that once feedback is gathered, a detailed design can be initiated by starting the `spec-with-egm` skill on `docs/designs/<feature_name>.md`.
-* **Option 1: `Proceed to spec-with-egm (Initialize formal design document)`**:
-  * Confirm that `concepts_brief.md` is saved in the working directory or artifact directory.
-  * Instruct the user to start the `spec-with-egm` skill, noting that it reads `concepts_brief.md`, `glossary.md`, and the ADRs this session wrote.
-* **Option 2: `Continue refining concepts_brief.md in ideation mode`**:
-  * Return to the iteration loop to drill into further edge cases or update the brief based on user chat input.
-* **Option 3: `Conclude brainstorming and keep brief for later`**:
-  * Conclude the session gracefully. Remind the user that `concepts_brief.md` remains saved for future reference.
+When the user confirms alignment on the final `concepts_brief.md`, present one single-select gate (sole tool call, no `(Recommended)` prefix):
+`"Brainstorming complete. concepts_brief.md is finalized. Select next step:"`
+- **Publish concepts_brief.md as RFC for team feedback** → write to `docs/designs/<feature_name>.md`, register in `docs/designs/SITEMAP.md` if it exists, and tell the user `spec-with-egm` can run on it after feedback.
+- **Proceed to spec-with-egm (Initialize formal design document)** → confirm `concepts_brief.md` path and point to `spec-with-egm` (which reads `concepts_brief.md`, `glossary.md`, and the ADRs).
+- **Continue refining concepts_brief.md in ideation mode** → return to the iteration loop.
+- **Conclude brainstorming and keep brief for later** → close gracefully and note `concepts_brief.md` remains saved.
