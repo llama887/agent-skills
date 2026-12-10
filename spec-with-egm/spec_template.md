@@ -110,8 +110,8 @@ this design:
 - Security & Privacy: (Data sensitivity, auth/auth, secrets management).
 - Performance & Latency: (Execution runtime, storage footprint, LLM token
   overhead).
-- Rollout & Rollback: (Feature flags, backward compatibility, rollback
-  commands).
+- Compatibility & Migrations: (Backward compatibility for existing clients or
+  stored data, safe migrations).
 -->
 
 [Detail any critical non-functional requirements here. If none are critical,

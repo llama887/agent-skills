@@ -78,7 +78,7 @@ The default lenses (4 total, keeping brainstorms focused and preventing scope in
 | **Contrarian / YAGNI** | **Yes (weighted highest)** | Code & complexity minimization | *Why does this feature need to exist? Can an existing library, codebase utility, API, or simpler cut solve 90% of this problem without writing new code?* |
 | **Cost, Quota & Token Economics** | **Yes** | Infrastructure & budget scaling | *What is the peak QPS, memory footprint, database query load, or LLM token budget? Will this hit quota ceilings at scale?* |
 | **UX & Developer Ergonomics** | **Yes** | Usability & cognitive overhead | *Is the API/CLI intuitive? Does it match ecosystem conventions? Are error messages actionable, or does it add developer friction?* |
-| **Implementation Readiness & Rollout** | **Yes** | Practical buildability & compatibility | *Are interfaces clear enough to build cleanly without breaking existing clients or stored data?* |
+| **Implementation Readiness & Compatibility** | **Yes** | Practical buildability & compatibility | *Are interfaces clear enough to build cleanly without breaking existing clients or stored data?* |
 | **Observability & SRE Debuggability** | Opt-in (infra/services) | Telemetry & operational visibility | *Are key operations traceable via distributed tracing? How will oncall engineers triage an incident?* |
 | **Long-Term Tech Debt & Maintenance** | Opt-in (large/core changes) | Future maintainability | *Does this introduce tightly coupled dependencies or brittle state machines?* |
 | **Inventive Catalyst** | Opt-in (hard trade-offs) | Contradiction elimination | *Is the design accepting an avoidable fundamental trade-off?* |

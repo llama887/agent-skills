@@ -86,7 +86,7 @@ After writing or updating each section in `design_draft.md`, review it with fres
 
 1. **Synthesize Architecture**: Review the proposed high-level architecture and solution from the ingested context, especially `Key Decisions & Staging for Next Steps`.
 2. **Draft Plan**: Describe the proposed changes in clear prose. Identify new components, modified files, and API changes. Include text-based block diagrams (e.g., ASCII or Mermaid) to illustrate data flow.
-3. **Non-functional requirements**: Turn each Goldfish risk in the brief's `Analysis` that the user chose to address (cost, rollout and rollback, observability, security) into a requirement. Leave out risks the user accepted or dismissed, and leave the section as "None" if nothing critical remains.
+3. **Non-functional requirements**: Turn each Goldfish risk in the brief's `Analysis` that the user chose to address (cost, compatibility and migrations, observability, security) into a requirement. Leave out risks the user accepted or dismissed, and leave the section as "None" if nothing critical remains.
 4. Update `design_draft.md` and run the section approval gate for `Technical Plan`.
 
 ### Step 4: Alternatives
