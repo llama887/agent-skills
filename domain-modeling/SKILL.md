@@ -39,7 +39,7 @@ If a `glossary-map.md` exists at the root, the repo has multiple contexts. The m
 
 Create files lazily: only when you have something to write. If no `glossary.md` exists, create one when the first term is resolved. If no `docs/adr/` exists, create it when the first ADR is needed.
 
-The domain file is `glossary.md` at the repo root, and only that file. A `glossary.md` or `GLOSSARY.md` nested under product docs, a user guide, or a feature folder is someone else's document. Do not edit it or follow its format. In Rune the root file is gitignored (`/glossary.md` in `.gitignore`) so it stays local.
+The domain file is `glossary.md` at the repo root, and only that file. A `glossary.md` or `GLOSSARY.md` nested under product docs, a user guide, or a feature folder is someone else's document. Do not edit it or follow its format. Check `AGENTS.md` or `.gitignore` if the root glossary is kept local rather than committed.
 
 ## During the session
 

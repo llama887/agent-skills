@@ -2,10 +2,10 @@
 
 Every subagent starts with a fresh context. Pass file paths, not pasted content: the brief, the report, the review package, the spec. Quoted from superpowers: "A dispatch prompt describes one task, not the session's history." Always set the model explicitly.
 
-In T3 Code (from any top-level parent: Antigravity/Neon, Cursor/Opus, or Codex), spawn cross-provider subagents via `delegate_task` discovered with `orchestrator_capabilities`:
-- Use `claude-opus-5-5` (medium effort on `cursor`) and `gpt-6.2-astra` (default service speed on `codex-rune-sync-20261116`) as co-primary reviewers for task review, final review, and drift Goldfish checks. Treat Astra findings skeptically, reject out-of-scope or synthetic demands cleanly, and never run an uncapped loop waiting for Astra approval.
-- Use `gpt-6.2-sol` (on `codex-rune-sync-20261116`, default service speed) only for exploration, small isolated mechanical tasks, and mergers. Use a stronger model (or native Antigravity/Opus worker) for coupled or stateful tasks, and watch Sol fix diffs closely for regressions.
-Outside T3 Code: on Cursor use the Task tool (`subagent_type` `generalPurpose`, `run_in_background: true` for implementers); on Codex use `spawn_agent`; on Claude Code use `Agent`; on Antigravity use `invoke_subagent`. If the harness has no subagent tool, stop and tell the user. This skill depends on fresh contexts and parallel workers.
+Spawn subagents using your harness's fresh-context subagent tool and the model routing, effort, and speed defaults configured in `AGENTS.md`:
+- Use your configured **review council** models from `AGENTS.md` for task review, final review, and drift Goldfish checks. Apply `AGENTS.md`'s reviewer skepticism rules, reject out-of-scope or synthetic demands cleanly, and never run an uncapped loop waiting for approval.
+- Use your configured **mechanical worker** model from `AGENTS.md` only for exploration, small isolated tasks, and mergers. Use your **strong worker** model for coupled or stateful tasks, and inspect mechanical-worker fix diffs closely for regressions.
+If the harness has no subagent tool, stop and tell the user. This skill depends on fresh contexts and parallel workers.
 
 ## Implementer
 

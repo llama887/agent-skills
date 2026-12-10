@@ -18,7 +18,7 @@ Primary viewport: [W x H] CSS pixels at device pixel ratio [N] ([browser, monito
 [List each path with a one-line caption. From round 1 on, list the previous round's images as "before".]
 
 Open every screenshot with your image-viewing tool before scoring. You may capture your own views:
-`~/.codex/skills/ui-hillclimb/scripts/screenshot.sh [URL] /tmp/ui-review-$RANDOM [viewports]`
+`<ui-hillclimb-skill-dir>/scripts/screenshot.sh [URL] /tmp/ui-review-$RANDOM [viewports]`
 You may read the source at [path], but judge what is rendered.
 
 ## Scoring

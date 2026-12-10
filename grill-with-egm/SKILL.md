@@ -87,7 +87,7 @@ Run the 4 default lenses (`egm-zoom-out`, `egm-design`, `egm-comprehension`, `eg
 
 A Goldfish runs in a fresh context with no conversation history. Pass the prompt verbatim and wait for the report. If your harness has no subagent tool, stop and tell the user: a review in the same context is not a Goldfish review.
 
-In T3 Code (from any top-level parent), split the active Goldfish brainstormers across `claude-opus-5-5` (medium effort, `cursor`) and `gpt-6.2-astra` (default service speed, `codex-rune-sync-20261116`) via `delegate_task` — for example, `Contrarian / YAGNI` and `UX` on Opus 5.5, and `Cost` and `Implementation Readiness` on Astra (or native Antigravity subagents via `invoke_subagent`). Audit Astra's objections skeptically so speculative hardening does not inflate v1 scope. Outside T3 Code: on Cursor use the Task tool (`subagent_type` `generalPurpose`); on Codex use `spawn_agent`; on Claude Code use `Agent`; on Antigravity use `invoke_subagent`. Launch the active Goldfish lenses in one turn.
+Dispatch the active Goldfish brainstormers in fresh contexts using your harness's subagent tool and the review council configured in `AGENTS.md`. Split the default lenses across your configured review council models (for example, `Contrarian / YAGNI` and `UX` on one reviewer model, and `Cost` and `Implementation Readiness` on another, or across native subagents if only one model is configured), following any effort, speed, and per-model skepticism notes in `AGENTS.md` so speculative hardening does not inflate v1 scope. Launch all active Goldfish lenses in one turn.
 
 Each prompt is the Shared rules, that lens's section from [goldfish.md](goldfish.md), `Mode: BRAINSTORM`, and the anchored hypothesis. Set role titles ending in `-Brainstormer`.
 

@@ -8,7 +8,7 @@ The user has asked for a **retrospective**. You are suggesting improvements to t
 
 ## Steps
 
-1. Query the local session-trace DuckDB via `~/.local/bin/agent-usage query 'SELECT ...'` (the `local.agent-usage` daemon holds DuckDB's file lock, so do not open `~/.local/share/agent-usage/usage.duckdb` directly). Use `~/.local/bin/agent-usage status` for coverage and `/Users/franklin/Documents/Codex/agent-usage/debug.sql` for example queries.
+1. Read the session-trace source or query command configured in `AGENTS.md` (if a background daemon holds a database lock, use its documented read-only CLI wrapper rather than opening the database file directly). If `AGENTS.md` does not name one, locate the local session logs or trace store on this machine.
 
 2. Read the primary sources for the session the user specifies. This may mean searching through session logs on this machine. If the user doesn't specify a session, default to the current one.
 
