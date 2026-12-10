@@ -89,7 +89,7 @@ From round 1 on, include the previous round's screenshots as "before". Reviewers
 
 ### 7. Report
 
-Keep `ROUND_DIR/../rounds.md` updated with one row per reviewer per round. Columns are round, reviewer model, each category's score and overall. Under the table, list the changes made in each round. In the final reply, give the score table across rounds, the main changes, and screenshots of the first and final round at the primary viewport.
+Keep `ROUND_DIR/../rounds.md` updated with one row per reviewer per round. Columns are round, reviewer model, each category's score and overall. Under the table, list the changes made in each round. In the final reply, give the score table across rounds, the main changes, and embed the first-vs-final screenshots at the primary viewport — plus, following `ui-visual-evidence`, a paced Before→After video when interactive/dynamic states changed, and update the open PR's `## Proof` / `## Testing Evidence` with rendered GitHub embeds (never prose-only claims).
 
 ## Additional resources
 
