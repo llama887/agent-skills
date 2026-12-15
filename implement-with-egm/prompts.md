@@ -4,7 +4,7 @@ Every subagent starts with a fresh context. Pass file paths, not pasted content:
 
 Spawn subagents using your harness's fresh-context subagent tool and the model routing, effort, and speed defaults configured in `AGENTS.md`:
 - Use your configured **review council** models from `AGENTS.md` for task review, final review, and drift Goldfish checks. Apply `AGENTS.md`'s reviewer skepticism rules, reject out-of-scope or synthetic demands cleanly, and never run an uncapped loop waiting for approval.
-- Use your configured **mechanical worker** model from `AGENTS.md` only for exploration, small isolated tasks, and mergers. Use your **strong worker** model for coupled or stateful tasks, and inspect mechanical-worker fix diffs closely for regressions.
+- Use your configured **mechanical worker** model from `AGENTS.md` only for exploration, small isolated tasks, and mergers. Use your **strong worker** model for coupled or stateful tasks, inspect mechanical-worker fix diffs closely for regressions, and escalate to a strong worker (or handle surgically) after at most 2 failed mechanical-worker fix rounds.
 If the harness has no subagent tool, stop and tell the user. This skill depends on fresh contexts and parallel workers.
 
 ## Implementer

@@ -9,7 +9,6 @@ circleci-access/
 linear-pr-digest/
 linear-pr-review/
 linear-pr-track/
-pr-babysit/
 saga-eval-auth/
 saga-local-chat-logs/
 sweep-evals/
