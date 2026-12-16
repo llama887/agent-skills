@@ -1,0 +1,4 @@
+interface:
+  display_name: "No comments"
+  short_description: "Strip free-text comments and fix underlying workarounds"
+  default_prompt: "Use $no-comments to audit and strip free-text comments while preserving required machine directives and fixing exposed workarounds."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "No prose"
+  short_description: "Prune developer prose into code, tests, and terse guardrails"
+  default_prompt: "Use $no-prose to inventory, prune, and convert unstructured developer prose into code, tests, or terse operational guardrails."
