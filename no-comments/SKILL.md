@@ -36,7 +36,7 @@ Delete all narration, section banners, JSDoc/godoc that restates signatures, res
 Keep only:
 1. **Machine directives required by compilers, linters, or tests:**
    - Go: `//go:*`, `// +build`, `// Code generated ... DO NOT EDIT.`, `// Output:` / `// Unordered output:` inside `func Example*` tests, required repo architecture directives (for example `//archtest:*`), minimal `// Package <name>.` lines where `staticcheck ST1000` requires one, and verified-necessary `//nolint:*` lines. Delete comment-only `doc.go` files once the package header lives on a real source file.
-   - TS/TSX/JS: `@vitest-environment`, `@ts-expect-error` (only when unfixable), `oxlint-disable` / `eslint-disable` (only where that linter runs and the rule cannot be satisfied), `/// <reference`, `@__PURE__`, `@vite-ignore`, `@jsxImportSource`, `v8`/`c8`/`istanbul ignore`, `prettier-ignore`. Preserve directive string literals such as `"use no memo"`.
+   - TS/TSX/JS: `@vitest-environment`, `@internal` JSDoc tags on deliberate test hooks required by dead-export ratchets (for example `knip`), `@ts-expect-error` (only when unfixable), `oxlint-disable` / `eslint-disable` (only where that linter runs and the rule cannot be satisfied), `/// <reference`, `@__PURE__`, `@vite-ignore`, `@jsxImportSource`, `v8`/`c8`/`istanbul ignore`, `prettier-ignore`. Preserve directive string literals such as `"use no memo"`.
    - Python: `#!` shebangs, `# noqa`, `# type: ignore`, `# pragma:`, `# ruff:`, `# fmt:`.
    - CSS: `stylelint-disable` / `prettier-ignore` where active.
 2. **Legal and license headers:** Copyright notices, SPDX tags, and required upstream attribution.
