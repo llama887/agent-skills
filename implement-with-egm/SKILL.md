@@ -1,19 +1,19 @@
 ---
 name: implement-with-egm
 description: >-
-  Implements a spec from spec-with-egm with parallel test-first subagents, a
-  review gate per task, and a drift loop that runs until the code matches the
-  spec. Trigger after spec-with-egm, or when the user asks to implement an EGM
-  spec.
+  Implements a spec from spec-with-egm with parallel vertical-slice subagents,
+  lightweight per-task verification, and a single combined review-and-drift pass
+  at the end. Trigger after spec-with-egm, or when the user asks to implement an
+  EGM spec.
 ---
 
 # Implement with EGM
 
-Build a finished spec from `spec-with-egm` on one **integration branch**. Three sources are combined:
+Build a finished spec from `spec-with-egm` on one **integration branch** with minimum ceremony:
 
-- **Superpowers** gives each task its discipline: a test written and watched failing before any code, a fresh reviewer checking spec compliance and quality, and a capped fix loop.
-- **Matt Pocock's implement-spec** runs those tasks in parallel. Each task gets its own worktree and branch, and a merger brings finished work into the integration branch.
-- **EGM's drift report** closes the run. A fresh reviewer compares the spec with the code, and the loop repeats until nothing has drifted.
+- **Parallel vertical slices** (typically 2–5 cohesive tasks; up to 8 only when parallelism pays back worktree/cold-start cost) execute independently without blocking each other.
+- **Scoped verification** keeps iteration fast: targeted package tests/lint per task, and affected-package tests plus mandatory static checks at the end (deferring full-repo test matrices to CI).
+- **One final review + drift pass** (1 combined reviewer for small/medium branches, 2-reviewer council for large/risky ones), overlapped with final checks and followed by at most one consolidated fix pass.
 
 Read [plan_format.md](plan_format.md) at Step 1 and [prompts.md](prompts.md) before the first dispatch.
 
@@ -21,88 +21,77 @@ The spec is the binding authority. The plan is its argument. Use the glossary's 
 
 ## Running rules
 
-Quoted from superpowers:
-
-> **Continuous execution:** Do not pause to check in with your human partner between tasks. Execute all tasks from the plan without stopping.
-
-> **Rulings, not stalls.** Conflicts, ambiguities, plan defects: decide them. The spec is the binding authority, the plan is its argument, and your judgment settles what neither answers. Record every decision in the ledger as `Ruling: <what you decided> — <why> — <what it costs if wrong>`, and keep going.
-
-> Four things stop you, and only these: an irreversible or destructive operation; a security-sensitive action; a side effect outside this worktree that norms say you ask about first (a merge, a push to a shared branch, a publish); and a plan so broken that every path forward is a guess. For those, stop and ask.
-
-The integration branch is local and belongs to this run, so merging task branches into it is not a stop. Merging into `main` or pushing is.
-
-The human gates in this skill are plan approval (Step 1), drift items that need a spec decision (Step 6), and the finish (Step 7). Nothing else waits on the user.
-
-Never fix code yourself in the controller session. Implementers fix, reviewers check, and your context stays free for coordination.
-
-> **Narration and heartbeat:** between tool calls, narrate at most one short line. After every merged wave or every 15 minutes of wall time, post one status line with tasks complete, active round counts, and whether open findings are shrinking or churning.
-
-> **Scope and minimalism (Ponytail):** Build the smallest clean change satisfying the spec. Re-grade every reviewer finding by realistic user impact and `AGENTS.md` skepticism rules before starting any fix round; never expand scope for synthetic edge cases or speculative hardening.
+- **Continuous execution:** Do not pause to check in between tasks. Stop and ask only for: an irreversible/destructive action, a security-sensitive action, a side effect outside the local branch (push, PR, merge to `main`/`master`), a broken plan where every path is a guess, or a scope/drift expansion that would add >2 tasks.
+- **Rulings, not stalls:** Decide minor conflicts and ambiguities yourself. Record each in `<workspace>/progress.md` as `Ruling: <decision> — <why> — <cost if wrong>`.
+- **Fix small things yourself:** Small, localized fixes (e.g., review nits, merge glue, <30 lines) belong in the controller directly — never spin up a worktree, fix subagent, and re-reviewer for a tiny patch.
+- **Scope and minimalism (Ponytail):** Smallest clean change that satisfies the spec. Re-grade every reviewer finding by real user impact and `AGENTS.md` skepticism rules; drop synthetic edge cases, theoretical failures, and speculative hardening immediately.
+- **No ceremony bloat:**
+  - Never run the full repository CI test suite on every task — run only focused tests, formatting, and fast changed-file lint for touched packages per task. Even at Step 5, run affected/changed tests plus mandatory static checks (repo lint, typecheck, format, triggered arch/contract checks) and defer full-repo test suites and full production builds to CI unless required locally or shared core infrastructure changed.
+  - **Separate eval/prompt tuning from implementation:** Get the feature working and wired first. If the spec includes an eval or benchmark, run it once at Step 5 to verify plumbing and get a baseline. If prompt quality or eval scores still need tuning, handle that in a **separate follow-up task or dedicated hillclimb** instead of looping prompt tweaks through full implementation worktrees, reviews, and merges.
+  - Never create per-task build caches (`GOCACHE`, `node_modules`, etc.) inside `<workspace>` — reuse the system/repo caches.
+  - Never build throwaway telemetry/observer binaries or record per-task UI videos. Visual evidence (`ui-visual-evidence`) runs once at Step 5 on the final build (reuse an existing local backend when backend code did not change; use screenshots for static UI changes and video only when interaction flows or animations changed).
+  - Never poll running subagents with sleep loops or timers — wait for completion notifications per harness rules.
+- **Narration:** Keep progress updates to one short line when a wave lands or status changes meaningfully.
 
 ## Step 1: Plan
 
-1. Read the spec (default: the newest file in `docs/designs/` that `spec-with-egm` wrote, or the path the user gives). Read `glossary.md` (or `glossary-map.md` and the context glossaries it lists) and the ADRs the spec cites.
-2. Write the plan following [plan_format.md](plan_format.md): vertical-slice tasks, each with its blocking edges, its interfaces, and RED-GREEN steps. Save it to `docs/plans/YYYY-MM-DD-<feature>.md`.
-3. Run the plan's self-review.
-4. Show the user the breakdown as a numbered list: title, blocked by, and what each task delivers. Quoted from to-tickets, ask:
-   - Does the granularity feel right? (too coarse / too fine)
-   - Are the blocking edges correct: does each ticket only depend on tickets that genuinely gate it?
-   - Should any tickets be merged or split further?
-
-   Iterate until the user approves. This is the last gate before execution.
+1. Read the spec (default: newest file in `docs/designs/`), `glossary.md` (or `glossary-map.md`), and cited ADRs.
+2. Write a compact plan following [plan_format.md](plan_format.md): aim for **2–5 vertical slices** (up to 8 only if real parallelism outweighs subagent cold-start and worktree overhead) with blocking edges, exact interfaces, and concrete acceptance checks. Save to `docs/plans/YYYY-MM-DD-<feature>.md`.
+3. Self-review the plan for spec coverage, file-conflict safety across parallel tasks, and proportion.
+4. Show the user a numbered summary (title, blocked by, what it delivers) and confirm granularity and blocking edges. This is the only gate before execution.
 
 ## Step 2: Set up
 
-1. **Workspace.** Create `<git-common-dir>/egm-implement/<feature>/`, where `<git-common-dir>` is `git rev-parse --git-common-dir` from the main checkout. Git never commits this directory, and every worktree can reach it. Briefs, reports, review packages, and drift reports live here.
-2. **Ledger.** Superpowers, quoted: "Conversation memory does not survive compaction. In real sessions, controllers that lost their place have re-dispatched entire completed task sequences, the single most expensive failure observed." Keep `<workspace>/progress.md` with the first line `# EGM ledger — plan: <plan path> — spec: <spec path>`. If it already exists, tasks with a `Task <N>: complete` line are done. Trust the ledger and `git log` over your memory, and resume at the frontier.
-3. **Integration branch.** Create `egm/<feature>` from the current branch. Never start on `main`/`master` without the user's explicit consent.
-4. **Pre-flight scan.** Write one ledger row for every pair of tasks that share a file or an interface, and one row per task checking that its tests and code agree. Rule on each conflict. Two tasks that can run at the same time (no blocking path between them) and modify the same file are a conflict. Rule on it by adding a blocking edge.
-5. **Exploration (optional).** Quoted from implement-spec: "Use an exploration subagent to conduct any exploration required by the tickets - relevant codebase files or external documentation." It saves notes to `<workspace>/notes/` so implementers can skip exploration.
+1. **Workspace.** Create `<git-common-dir>/egm-implement/<feature>/` for compact briefs, reports, and the ledger. Keep it lightweight (markdown and small diffs only — no caches, binaries, or videos).
+2. **Ledger.** Maintain `<workspace>/progress.md` starting with `# EGM ledger — plan: <plan path> — spec: <spec path>`. Trust the ledger and `git log` over memory after compaction; tasks marked `Task <N>: complete` are done.
+3. **Integration branch.** Create `egm/<feature>` from the current branch (never work directly on `main`/`master`).
+4. **Conflict check.** Ensure no two tasks without a blocking edge touch the same file; if they do, add a blocking edge or move the shared change into an earlier slice.
+5. **Exploration (optional).** Only dispatch an exploration subagent if multiple tasks share non-obvious codebase unknowns; save brief notes to `<workspace>/notes/`.
 
-## Step 3: Run the frontier
+## Step 3: Execute the frontier
 
-The **frontier** is every task whose blockers all have a `complete` ledger line. Dispatch every task on the frontier at once, in the background where the harness allows. Each time a merge lands, recompute the frontier and dispatch what it unblocked.
+The **frontier** is every task whose blockers are `complete`. Dispatch independent frontier tasks in parallel. When only one task is on the frontier, or a plan is small/serial (e.g., 2–3 sequential slices), run it directly on `egm/<feature>` without extra worktree/merge plumbing.
 
 For each task:
 
-1. **Brief.** Copy the task's full text from the plan into `<workspace>/task-<N>-brief.md`. Never make a subagent read the whole plan.
-2. **Worktree.** Record the integration tip as `BASE`. Create the task's worktree and branch from it: `git worktree add <repo-parent>/.<repo>-worktrees/<feature>/task-<N> -b egm/<feature>/task-<N> <BASE>`.
-3. **Dispatch the implementer** with the implementer prompt from [prompts.md](prompts.md). It works test first, commits in its worktree, merges the integration tip into its branch, runs the full suite, and writes `<workspace>/task-<N>-report.md`. Record its agent identity for the fix loop.
-4. **Handle the report.** On DONE, review. On anything else, quoted from superpowers: "**Never** ignore an escalation or force the same model to retry without changes. If the implementer said it's stuck, something needs to change." Give more context, a stronger model, or split the task, and ledger the ruling.
-5. **Review.** Write the review package (`git log --oneline`, `git diff --stat`, and `git diff -U10` for `<merged integration tip>..<task head>`) to `<workspace>/task-<N>-review-<R>.md`. Dispatch the task reviewer(s) using the review council configured in `AGENTS.md` (one reviewer or co-primary reviewers in parallel for key/integration tasks) with the brief, the report, the package, and the plan's Global Constraints copied verbatim. Superpowers, quoted: "Do not pre-judge findings for the reviewer: never instruct a reviewer to ignore or not flag a specific issue."
-6. **Triage and fix loop (2 rounds max).** Re-grade every finding by realistic user impact, brief scope, and `AGENTS.md` skepticism rules. Reject out-of-scope hardening, synthetic precision proofs, theoretical failure modes, and heuristic/regex edge-case chasing beyond two real examples (`Task <N>: rejected (<reason>)`). Defer minors (`Task <N>: minor (deferred): <one-liner>`). Only surviving Spec ❌, Critical, or Important findings start a fix round; you never need `APPROVE` to move past rejected findings.
-   - **Cap & churn breaker (max 2 rounds/task):** Each round is one fix plus one scoped re-review. Round 1 fixes surviving findings (use the strong worker if a mechanical worker introduced regressions); Round 2 uses a fresh strong worker if needed. If a fix introduces regressions or fails to reduce open findings, stop looping and adjudicate with the smallest safe change. After round 2, park or rule on remaining items — never run rounds 3+. Ledger as `Task <N>: fix round <R>/2 (<X> addressed, <Y> open, <Z> rejected)`.
-7. **Merge.** Dispatch the merger prompt from [prompts.md](prompts.md). Run one merger at a time, so merges reach the integration branch in order. The merger merges the task branch, resolves mechanical conflicts, and runs the full suite on the integration branch. A conflict that needs a design decision, or a red suite, comes back as BLOCKED. Send it to the task's implementer as a new fix round.
-8. **Complete.** After a green merge, append `Task <N>: complete (commits <base7>..<head7>, review clean | <K> parked, suite <command> → <result>)` and remove the task's worktree.
+1. **Brief.** Write `<workspace>/task-<N>-brief.md` with only that task's section plus any relevant rulings and interfaces from completed blockers.
+2. **Dispatch implementer.** Use the harness's isolated worktree option when running tasks in parallel (e.g., `delegate_task` with `isolation:"worktree"` — never hand-create child checkouts in the shell if the harness provides worktree isolation). Use the implementer prompt in [prompts.md](prompts.md).
+   - The implementer writes focused tests where valuable (respecting repo test rules), runs **targeted tests, formatting, and fast changed-file lint for touched packages once**, commits cleanly, and writes a concise report (<40 lines) to `<workspace>/task-<N>-report.md`.
+   - On `BLOCKED` or `NEEDS_CONTEXT`, change something before retrying (add context, split the task, or upgrade model). Never blindly retry.
+3. **Right-sized task review (only when warranted).**
+   - **Skip per-task review** for small, isolated, or mechanical slices — Step 4's whole-branch review covers them.
+   - For high-risk, stateful, security/RBAC, or cross-cutting contract tasks, dispatch **one** fresh reviewer (not the full council) with `<workspace>/task-<N>-brief.md`, the short report, and the diff (`git diff <base>..<head>`).
+   - Triage with strict skepticism: drop out-of-scope or synthetic findings (`Task <N>: rejected (<reason>)`), defer minors (`Task <N>: minor (deferred): <one-liner>`).
+   - **Fix cap = 1 round:** Fix small surviving findings directly in the controller. For larger fixes, run **one** fix pass on the implementer (a second only if the fix introduced a regression) and verify the fix diff yourself rather than spawning a separate re-reviewer unless the fix was large/risky.
+4. **Merge directly.** Merge the clean task branch into `egm/<feature>` with `git merge --no-ff -m "Merge task N: <title>"` directly in the controller — **no separate Merger subagent**. Resolve mechanical conflicts yourself and run only the affected-package tests if you resolved a conflict. If a merge reveals a real design conflict or red targeted test, fix it (or dispatch one fix) before marking complete.
+5. **Complete & clean up.** Append `Task <N>: complete (<base7>..<head7>, <review status>, <targeted check result>)` to `progress.md` and remove any temporary task worktree/branch immediately. Recompute the frontier.
 
-Follow `AGENTS.md` role routing (see [prompts.md](prompts.md)) and always specify the model explicitly when dispatching subagents. When genuinely idle, wait in bounded 5–10 minute stretches, posting one status line and reconciling live children between stretches.
+## Step 4: Final Review & Drift Pass (overlapped with checks)
 
-## Step 4: Final review
+Once all planned tasks are merged into `egm/<feature>`, start the **Step 5 affected tests and mandatory static checks** in parallel with (or immediately before) the final review on `git merge-base <base> egm/<feature>..egm/<feature>` so review wall time overlaps verification.
 
-When every task is complete, write the whole-branch package (`git merge-base main egm/<feature>` to the branch tip) and dispatch the final reviewer from [prompts.md](prompts.md) on the most capable model. Give it the spec, the plan's Review Focus, and the ledger's `Ruling:`, `parked`, and `minor (deferred)` lines.
+Scale review to branch size (`AGENTS.md` model routing):
 
-Re-grade each finding by its effect on a person using the software, not by the reviewer's label. Critical and Important findings go to ONE fix subagent in one worktree, followed by one scoped re-review and a merge. Minor findings stay deferred. Rule on every item in the reviewer's "Declined to judge" list and ledger it. There is no second fix wave.
+- **Small/medium branches (< ~500 changed LOC, low risk):** Dispatch **one** combined reviewer ([prompts.md](prompts.md) Combined Final Reviewer) covering both code quality and material spec drift in a single pass.
+- **Large or high-risk branches:** Run **one parallel review council**:
+  1. **Reviewer A — Whole-branch code & quality review** ([prompts.md](prompts.md) Final Reviewer): correctness, security, edge cases, architecture, minimalism, and deferred minors.
+  2. **Reviewer B — Drift Goldfish** ([prompts.md](prompts.md) Drift Goldfish): fresh-context check of spec vs. code for **material missing user-facing behavior or broken contracts** (ignoring wording differences, internal naming, and speculative edge cases).
 
-## Step 5: Drift check
+Triage all findings together in one pass:
 
-Dispatch the drift Goldfish from [prompts.md](prompts.md) in a fresh context. It reads the spec and the integration branch and writes `<workspace>/drift/YYYY-MM-DD-round-<R>.md`. A drift check from this session is not a drift check: the controller agrees with its own rulings.
+- **Drop noise & clarify spec:** Reject synthetic/out-of-scope items. Where code matches spec intent but spec wording misled the reviewer, tighten the spec wording and ledger `Drift: Ruling: <item> — wording clarified`.
+- **Small/localized fixes:** Land them directly in the controller or in **one consolidated fix pass** (not separate task branches + mergers).
+- **Large gaps or scope changes:** If drift or a user spec amendment would require **more than 2 new slices** or a major architectural expansion on an already-substantial branch, **stop and ask the user** whether to ship what's done now and move the new scope to a follow-up PR.
+- **Scoped re-check (optional, max 1):** Only re-review the fix diff if the consolidated fix pass touched risky logic. Never run a second full-spec drift audit.
 
-If the report says "No drift detected" for every section, go to Step 7.
+## Step 5: Verify & Finish
 
-## Step 6: Close the drift
-
-Read each divergence, check it against the code yourself, then sort it:
-
-- **Code falls short of the spec** (missing feature, incomplete model, shortcut where the spec planned real logic) and no ledger ruling covers it. Make it a drift task in the plan, with RED-GREEN steps, and run it through Step 3. Independent drift tasks run in parallel.
-- **The Goldfish misread the spec.** The code does what the spec means, but the spec's wording let a fresh reader think otherwise. Tighten the spec's wording without changing its meaning. Add file links where the Goldfish could not find the code, which EGM recommends to make later checks cheaper. Ledger it as `Drift: Ruling: <item> — wording clarified`.
-- **The code and spec disagree on purpose.** This covers a ledgered ruling that departed from the spec, architecture that diverged, or work on the branch that the spec never mentions. This is the user's call. Ask one question per turn, with exactly these two options: change the code to match the spec, or amend the spec to match the code. When the user amends the spec, edit it in place and write a superseding ADR if the change reverses one.
-
-Then return to Step 5 with a fresh Goldfish only if concrete missing user-facing behavior was fixed. Cap the drift loop at **2 rounds total** (1 round if only wording clarifications or minor items remain). Apply the same proportionality filter as Step 3 so drift never chases wording nitpicks or speculative hardening. If an item survives round 2, stop sorting it and bring it to the user.
-
-## Step 7: Finish
-
-Superpowers, quoted: "Before you delete anything, collect every ledger line containing `Ruling:` into your final message under 'Rulings I made', in the order you made them, each with what it costs if wrong." Also list every `minor (deferred)` line under "Deferred minors", and every spec amendment the drift loop made.
-
-Verify before you claim anything. Run the full suite, build, and lint on the integration branch tip in this turn, and quote the results. Superpowers, quoted: "NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE." If the branch includes any visual or UI changes, follow the `ui-visual-evidence` skill to capture and embed real browser screenshots and paced, labeled video before finishing.
-
-Then ask one question: open a PR from the integration branch (ready for review unless the user asks for draft), merge it into the base branch locally, keep the branch as is, or discard it. Discarding needs a second confirmation. When opening a PR, never link to or cite private/untracked local spec or plan files (`docs/designs/...`, `docs/plans/...`, or `<workspace>/...`) unless that file is committed on the PR branch — summarize scope and acceptance criteria inline in the PR body and on any linked issue instead. After the user answers, remove any remaining task worktrees and delete the workspace. The git history and the spec are the record.
+1. **Scoped final verification pass.** On the final `egm/<feature>` tip (if not already green from the Step 4 overlap, or re-running only checks affected by Step 4 fixes), run **affected/changed tests** plus the repo's **mandatory static checks** (repo lint, typecheck, format check, and triggered arch/contract checks). Defer full-repo test suites and full production builds to CI once the PR opens unless required locally or shared core infrastructure changed.
+2. **Baseline eval (if in spec, once).** If the spec defines an eval or benchmark, run it once to verify wiring and capture baseline results. If prompts or eval scores need iterative tuning, stop here and propose a separate follow-up task/hillclimb rather than looping prompt edits inside this workflow.
+3. **UI visual evidence (once).** If the branch includes UI changes, follow `ui-visual-evidence` once on the final build (reuse the local backend when backend code didn't change; use screenshots for static UI changes and video only for interaction/animation changes).
+4. **Final report.** Summarize:
+   - What was delivered and verified (exact commands and pass counts; note what is deferred to CI)
+   - **Rulings made** (from `progress.md`, with cost if wrong)
+   - **Deferred minors** and any spec/ADR amendments
+   - Any larger drift, prompt/eval tuning, or follow-up scope split into a separate task/PR
+5. **Next step.** Ask one question: open a PR from `egm/<feature>` (ready for review unless draft requested), merge locally into the base branch, keep as is, or discard (requires second confirmation). Never cite untracked local spec/plan/workspace paths in a PR body or Linear issue — summarize scope inline. After the user answers, delete `<workspace>` and any leftover worktrees.

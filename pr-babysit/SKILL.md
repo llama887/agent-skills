@@ -5,7 +5,7 @@ description: Use automatically whenever creating, pushing to, or taking over a P
 
 # Babysit a PR
 
-Own PR follow-through after opening or pushing: validate, get two independent reviews, fix verified problems, monitor CI/feedback, and finish when ready for human merge (or give a specific blocked handoff).
+After opening or pushing a PR, validate the change, get two independent agent reviews, and fix verified problems. **Wait only for automation by default.** Wait for a human review, approval, or reply only when the user explicitly asks.
 
 ## Scope & authority
 
@@ -38,15 +38,18 @@ Own PR follow-through after opening or pushing: validate, get two independent re
 
 ## 4. Watch without polling
 
-- In T3 Code: check `gh pr view --json reviewDecision,reviews,statusCheckRollup` immediately before calling `watch_pull_request`, then end the turn. Only one thread watches a PR (unwatch in superseded threads). Never use `gh --watch`, sleep loops, or polling scripts.
+- In T3 Code, refresh checks and reviews with `pull_request_read`. While automated checks are pending, use `watch_pull_request` with `until: "checks"` and end the turn. Only one thread watches a PR (unwatch in superseded threads). Never use `gh --watch`, sleep loops, or polling scripts.
+- Address actionable feedback already received. Once CI, automated reviews, and applicable preview verification finish, stop watching and hand back. If the user explicitly requested a human review wait, continue until the requested review or approval arrives.
 - **Noise filter on watch wakes:** Check the repo/user `AGENTS.md` watch-ignore list first. If a wake is purely a non-actionable progress, status-summary, walkthrough, review-skipped, or preview-link bot comment with no failed checks, change requests, or new findings, make **zero tool calls** and end the turn silently while keeping the watch active.
 - Check both check runs and commit statuses (using any CI log tool/skill configured in `AGENTS.md`). Advisory bots that are skipped/unavailable are noted as limitations, never blocking indefinitely or claimed as clean.
 
 ## 5. Stop honestly
 
-Before declaring ready, refresh PR + base and verify:
-- Open, ready for review, conflict-free, and up to date with any overlapping base changes.
-- All required checks pass on the exact current head (never assume an unreadable policy means zero required checks).
-- Both independent reviews cover the current authored patch with no unaddressed blockers; actionable feedback has a recorded disposition; required human approvals are present (or explicitly listed as the remaining step).
+Before handoff, refresh the PR and base.
+
+- Check that the PR is open, ready for review, conflict-free, and up to date with any overlapping base changes.
+- Verify required automated checks on the exact current head (never assume an unreadable policy means zero required checks).
+- Both independent agent reviews cover the current authored patch with no unaddressed blockers. Record the disposition of actionable feedback.
+- Report missing approvals and jobs waiting solely on a person as remaining human steps. They do not delay default handoff. Only describe the PR as ready to merge when all merge requirements are satisfied.
 - PR body has observed testing evidence, repro steps, independent-review summary (models, SHA, findings), and—for visible UI changes—rendered visuals per `ui-visual-evidence`.
 - Call `unwatch_pull_request` before any ready/blocked handoff or user question, reporting PR URL, validated SHA, check/review state, fixes made, and any remaining blocker.
