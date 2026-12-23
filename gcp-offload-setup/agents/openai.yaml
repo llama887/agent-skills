@@ -1,0 +1,6 @@
+interface:
+  display_name: "GCP Offload Setup"
+  short_description: "Audit local session traces and generate cost-safe Mode 1 GCP offload skills."
+  default_prompt: "Use $gcp-offload-setup to audit DuckDB session traces and generate repo-local Mode 1 compute offload skills."
+policy:
+  allow_implicit_invocation: false
